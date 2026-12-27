@@ -1,6 +1,12 @@
-# 톡사진보관함
+# 톡사진보관함: 맥용 카카오톡 사진 자동 저장·백업 앱 (KakaoPhotoKeeper)
 
-맥용 카카오톡 채팅방의 사진이 만료되기 전에 내 Mac에 모아 두는 앱입니다.
+맥(Mac)용 카카오톡 채팅방의 사진과 동영상이 **기간 만료로 사라지기 전에** 한 번에 내려받아 내 Mac에 보관하는 무료 앱입니다. 단체 채팅방과 1:1 채팅방을 모두 지원하고, 일주일에 한 번 자동으로 백업합니다.
+
+> **English:** KakaoPhotoKeeper is a free macOS app that bulk-downloads and backs up photos and videos from KakaoTalk chat rooms before they expire. It works fully offline, with weekly automatic backup, built in Swift and SwiftUI. The app's interface is in Korean.
+
+**[내려받기 (DMG)](https://github.com/josephnoh/KakaoPhotoKeeper/releases/latest/download/KakaoPhotoKeeper.dmg)** · [설치 방법](#설치) · [자주 묻는 질문](#자주-묻는-질문)
+
+## 기능
 
 - 최근 30일 안에 대화한 채팅방의 사진을 한 번에 저장 (광고·채널은 기본으로 제외)
 - 채팅방별·날짜별 보기, 확대·축소, 검색, 메모
@@ -55,6 +61,25 @@ Xcode 명령줄 도구가 필요합니다. `./build.sh`를 실행하면 `build/�
 ### 지우기
 
 메뉴 막대에서 매주 자동 저장을 끄고 앱을 종료한 뒤, 응용 프로그램 폴더의 톡사진보관함을 휴지통에 버립니다. 모아 둔 사진은 보관 위치에 그대로 남습니다.
+
+## 자주 묻는 질문
+
+**카카오톡 사진이 만료되어 안 열려요. 되살릴 수 있나요?**
+이미 만료된 사진은 이 앱으로도 받을 수 없습니다. 만료되기 전에 저장해 두는 앱입니다.
+
+**채팅방 사진을 한꺼번에 저장할 수 있나요?**
+네. 최근 30일 안에 대화한 채팅방을 찾아 보여주고, 고른 채팅방의 사진을 한 번에 저장합니다.
+
+**대화 내용도 저장하나요?**
+아니요. 사진과 동영상, 채팅방 이름만 저장합니다.
+
+**윈도우나 아이폰, 안드로이드에서도 되나요?**
+아니요. Mac 전용입니다.
+
+## 권리와 라이선스
+
+- **앱:** 누구나 제한 없이 쓰고, 고치고, 나누고, 팔 수 있습니다. 출처를 적지 않아도 됩니다. [0BSD 라이선스](LICENSE)를 따르며, 보증은 없습니다.
+- **저장한 사진:** 이 앱과 만든 사람은 저장한 사진에 대해 어떤 권리도 갖지 않습니다. 보관하고 쓰고 지우는 일은 모두 사용자가 정합니다.
 
 ## 알아둘 점
 
