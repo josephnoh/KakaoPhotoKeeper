@@ -22,6 +22,6 @@ struct PrivacyLink: View {
         Button { open = true } label: {
             Label(tr("사진을 외부로 보내지 않습니다", "Photos are never sent anywhere"), systemImage: "lock.fill").font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
         }.buttonStyle(.plain).help(tr("개인정보 안내 보기", "About your privacy"))
-            .popover(isPresented: $open, arrowEdge: .trailing) { PrivacyNote().padding(16).frame(width: 330) }
+            .popover(isPresented: $open, arrowEdge: .trailing) { PrivacyNote().padding(16).frame(width: 330).solidSurface() }
     }
 }

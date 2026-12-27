@@ -214,7 +214,7 @@ struct AboutRow: View {
                 Button { open = true } label: {
                     Label(tr("설정 · 버전 \(Updater.version)", "Settings · \(Updater.version)"), systemImage: "gearshape").font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
                 }.buttonStyle(.plain).help(tr("테마와 업데이트 설정", "Theme and updates"))
-                    .popover(isPresented: $open, arrowEdge: .trailing) { UpdatePanel(busy: busy).padding(16).frame(width: 320) }
+                    .popover(isPresented: $open, arrowEdge: .trailing) { UpdatePanel(busy: busy).padding(16).frame(width: 320).solidSurface() }
                 Spacer()
                 LanguageMenu()
             }
@@ -244,7 +244,7 @@ struct UpdatePanel: View {
                 case .installing: ProgressView().controlSize(.small); Text(tr("설치하는 중…", "Installing…"))
                 case .failed(let m): Text(m).foregroundStyle(.red)
                 }
-            }
+            }.frame(minHeight: 22) // 결과가 나타날 때 위의 테마 버튼이 밀리지 않게 자리를 잡아 둔다
             HStack {
                 Button(tr("업데이트 확인", "Check for Updates")) { updater.check() }.disabled(updater.state == .checking || updater.state == .installing)
                 Link(tr("바뀐 점 보기", "Release Notes"), destination: URL(string: "https://github.com/josephnoh/KakaoPhotoKeeper/blob/main/CHANGELOG.md")!)

@@ -60,7 +60,7 @@ struct MenuPanel: View {
             }
             if let n = sharer.note { Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
         }
-        .padding(14).frame(width: 320).tint(Look.accent)
+        .padding(14).frame(width: 320).background(Color(nsColor: .windowBackgroundColor)).tint(Look.accent)
         .onDisappear { inviting = false }
     }
 

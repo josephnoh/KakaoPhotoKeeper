@@ -4,9 +4,27 @@
 
 | 버전 | 날짜 | 한눈에 보기 |
 |---|---|---|
+| [1.2.1](#121) (빌드 4) | 2026-12-27 | 테마 전환 오류 수정 |
 | [1.2](#12) (빌드 3) | 2026-12-27 | 메뉴 막대 전용 창, 밝은·어두운 테마, 친구에게 공유하기, 처음 쓰는 방법 |
 | [1.1](#11) (빌드 2) | 2026-12-27 | 한국어·영어 화면, 자동 업데이트 |
 | [1.0](#10) (빌드 1) | 2026-12-27 | 첫 공개 |
+
+## 1.2.1
+
+2026-12-27 · 빌드 4
+
+**고친 것**
+- 밝게와 어둡게를 여러 번 바꾸면 고른 아이콘이 표시되지 않던 문제
+- Mac과 다른 테마를 고르면 설정 창 배경이 회색으로 보이던 문제
+- 설정 창을 연 직후 테마 버튼 위치가 밀리던 문제
+
+<details><summary>English</summary>
+
+- Fixed: the selected theme icon didn't update after switching several times
+- Fixed: the settings panel looked grey when the theme differed from the Mac's
+- Fixed: theme buttons shifted just after opening settings
+
+</details>
 
 ## 1.2
 

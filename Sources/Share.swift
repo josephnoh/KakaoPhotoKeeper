@@ -76,7 +76,7 @@ struct ShareButton: View {
             .buttonStyle(.borderedProminent).disabled(urls.isEmpty)
             .help(tr("카카오톡, 메시지 등으로 전달", "Share with KakaoTalk, Messages and more"))
             .background(AnchorView(anchor: anchor))
-            .popover(isPresented: $open, arrowEdge: .bottom) { ShareMenu(count: urls.count, pick: pick, copy: { close { Sharer.shared.copy(urls) } }, more: more) }
+            .popover(isPresented: $open, arrowEdge: .bottom) { ShareMenu(count: urls.count, pick: pick, copy: { close { Sharer.shared.copy(urls) } }, more: more).solidSurface() }
     }
 
     /// 팝오버가 닫힌 뒤에 열어야 전달 창이 가려지지 않는다.

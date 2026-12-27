@@ -47,7 +47,7 @@ struct InviteButton: View {
                     Text(tr("친구에게 이 앱 공유하기", "Share this app with a friend")).font(.headline)
                     Text(tr("앱을 내려받는 주소만 보냅니다. 내 사진은 보내지 않습니다.", "Sends only the download page. Your photos aren't included.")).font(.caption).foregroundStyle(.secondary)
                     InviteTiles { act in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: act) }
-                }.padding(16).frame(width: 330)
+                }.padding(16).frame(width: 330).solidSurface()
             }
     }
 }
