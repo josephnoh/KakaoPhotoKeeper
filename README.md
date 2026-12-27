@@ -2,7 +2,7 @@
 
 맥(Mac)용 카카오톡 채팅방의 사진과 동영상이 **기간 만료로 사라지기 전에** 한 번에 내려받아 내 Mac에 보관하는 무료 앱입니다. 단체 채팅방과 1:1 채팅방을 모두 지원하고, 일주일에 한 번 자동으로 백업합니다.
 
-> **English:** KakaoPhotoKeeper is a free macOS app that bulk-downloads and backs up photos and videos from KakaoTalk chat rooms before they expire. It works fully offline, with weekly automatic backup, built in Swift and SwiftUI. The app's interface is in Korean.
+> **English:** KakaoPhotoKeeper is a free macOS app that bulk-downloads and backs up photos and videos from KakaoTalk chat rooms before they expire. It backs up automatically once a week and never uploads your photos. Built with Swift and SwiftUI. The app's interface is in Korean.
 
 **[내려받기 (DMG)](https://github.com/josephnoh/KakaoPhotoKeeper/releases/latest/download/KakaoPhotoKeeper.dmg)** · [설치 방법](#설치) · [자주 묻는 질문](#자주-묻는-질문)
 
