@@ -194,7 +194,7 @@ final class Updater: ObservableObject {
     }
 }
 
-/// 왼쪽 맨 아래: 버전(누르면 업데이트 설정)과 언어
+/// 왼쪽 맨 아래: 설정(테마, 업데이트)과 언어
 struct AboutRow: View {
     @ObservedObject private var updater = Updater.shared
     let busy: Bool
@@ -212,8 +212,8 @@ struct AboutRow: View {
             }
             HStack {
                 Button { open = true } label: {
-                    Text(tr("버전 \(Updater.version)", "Version \(Updater.version)")).font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
-                }.buttonStyle(.plain).help(tr("업데이트 확인과 설정", "Check for updates"))
+                    Label(tr("설정 · 버전 \(Updater.version)", "Settings · \(Updater.version)"), systemImage: "gearshape").font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
+                }.buttonStyle(.plain).help(tr("테마와 업데이트 설정", "Theme and updates"))
                     .popover(isPresented: $open, arrowEdge: .trailing) { UpdatePanel(busy: busy).padding(16).frame(width: 320) }
                 Spacer()
                 LanguageMenu()
@@ -227,7 +227,13 @@ struct UpdatePanel: View {
     let busy: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(tr("톡사진보관함", "KakaoPhotoKeeper")).font(.headline)
+            HStack {
+                Text(tr("화면 테마", "Theme")).font(.headline)
+                Spacer()
+                ThemePicker()
+            }
+            Divider()
+            Text(tr("업데이트", "Updates")).font(.headline)
             Text(tr("버전 \(Updater.version) (빌드 \(Updater.build))", "Version \(Updater.version) (build \(Updater.build))")).foregroundStyle(.secondary)
             HStack {
                 switch updater.state {
@@ -241,11 +247,13 @@ struct UpdatePanel: View {
             }
             HStack {
                 Button(tr("업데이트 확인", "Check for Updates")) { updater.check() }.disabled(updater.state == .checking || updater.state == .installing)
-                Link(tr("바뀐 점 보기", "Release Notes"), destination: URL(string: Updater.page)!)
+                Link(tr("바뀐 점 보기", "Release Notes"), destination: URL(string: "https://github.com/josephnoh/KakaoPhotoKeeper/blob/main/CHANGELOG.md")!)
             }
             Toggle(tr("자동으로 업데이트", "Update automatically"), isOn: $updater.auto)
             Text(tr("하루에 한 번 GitHub에서 새 버전을 확인합니다. 창을 닫아 두고 자리를 비우면 저절로 설치하고, 창이 열려 있으면 설치 버튼을 보여줍니다.", "Checks GitHub once a day. Installs by itself when the window is closed and you're away; otherwise shows an install button."))
                 .font(.caption).foregroundStyle(.secondary)
+            Divider()
+            Link(destination: Invite.guidePage) { Label(tr("처음 쓰는 방법 보기", "How to use this app"), systemImage: "questionmark.circle") }
         }.font(.callout).fixedSize(horizontal: false, vertical: true)
     }
 }

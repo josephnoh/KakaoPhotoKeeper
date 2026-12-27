@@ -2,9 +2,9 @@
 
 맥(Mac)용 카카오톡 채팅방의 사진과 동영상이 **기간 만료로 사라지기 전에** 한 번에 내려받아 내 Mac에 보관하는 무료 앱입니다. 단체 채팅방과 1:1 채팅방을 모두 지원하고, 일주일에 한 번 자동으로 백업합니다.
 
-> **English:** KakaoPhotoKeeper is a free macOS app that bulk-downloads and backs up photos and videos from KakaoTalk chat rooms before they expire. It backs up automatically once a week and never uploads your photos. The app is available in Korean and English and updates itself. KakaoTalk itself must be displayed in Korean. Built with Swift and SwiftUI.
+> **English:** KakaoPhotoKeeper is a free macOS app that bulk-downloads and backs up photos and videos from KakaoTalk chat rooms before they expire. It backs up automatically once a week and never uploads your photos. The app is available in Korean and English and updates itself. KakaoTalk itself must be displayed in Korean. [Getting started](https://josephnoh.github.io/KakaoPhotoKeeper/en.html) · [Version history](CHANGELOG.md). Built with Swift and SwiftUI.
 
-**[내려받기 (DMG)](https://github.com/josephnoh/KakaoPhotoKeeper/releases/latest/download/KakaoPhotoKeeper.dmg)** · [설치 방법](#설치) · [자주 묻는 질문](#자주-묻는-질문) · [만든 사람 홈페이지](https://josephnoh.github.io)
+**[내려받기 (DMG)](https://github.com/josephnoh/KakaoPhotoKeeper/releases/latest/download/KakaoPhotoKeeper.dmg)** · **[처음 쓰는 방법 (그림 설명)](https://josephnoh.github.io/KakaoPhotoKeeper/)** · [업데이트 기록](CHANGELOG.md) · [설치 방법](#설치) · [자주 묻는 질문](#자주-묻는-질문) · [만든 사람 홈페이지](https://josephnoh.github.io)
 
 ## 기능
 
@@ -12,6 +12,7 @@
 - 채팅방별·날짜별 보기, 확대·축소, 검색, 메모
 - 같은 사진은 한 번만 보관, 지운 사진 되살리기와 완전히 삭제하기 (Mac 휴지통의 다른 파일은 건드리지 않음)
 - 일주일에 한 번 자동 저장 (메뉴 막대)
+- 메뉴 막대 전용 창, 밝은·어두운 테마, 친구에게 앱 공유하기
 - 한국어와 영어 화면 (왼쪽 아래 지구본 메뉴에서 바꿈)
 - 새 버전이 올라오면 자동으로 업데이트
 
@@ -35,7 +36,7 @@ macOS 15 이상, Apple Silicon(M1 이후) Mac이 필요합니다. 카카오톡�
 
 ### 업데이트
 
-1.1부터는 하루에 한 번 새 버전을 확인합니다. 창을 닫아 두고 자리를 비우면 저절로 설치하고, 창이 열려 있으면 왼쪽 아래에 설치 버튼을 보여줍니다. 왼쪽 아래의 버전을 누르면 직접 확인하거나 자동 업데이트를 끌 수 있습니다. 받은 파일은 이 앱의 배포용 인증서로 서명된 것인지 확인한 뒤에만 설치합니다.
+1.1부터는 하루에 한 번 새 버전을 확인합니다. 창을 닫아 두고 자리를 비우면 저절로 설치하고, 창이 열려 있으면 왼쪽 아래에 설치 버튼을 보여줍니다. 왼쪽 아래의 설정을 누르면 직접 확인하거나 자동 업데이트를 끌 수 있습니다. 받은 파일은 이 앱의 배포용 인증서로 서명된 것인지 확인한 뒤에만 설치합니다.
 
 **1.0을 쓰고 있다면** 업데이트 기능이 없으므로, 앱을 종료하고 위의 파일로 한 번 바꿔 넣어 주세요. 이때 카카오톡 권한을 한 번 더 켜야 합니다. 모아 둔 사진은 그대로 남습니다.
 

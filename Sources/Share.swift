@@ -21,7 +21,7 @@ final class Sharer: NSObject, ObservableObject, NSSharingServiceDelegate {
             case .airdrop: return nil
             }
         }
-        func service(_ urls: [URL]) -> NSSharingService? {
+        func service(_ urls: [Any]) -> NSSharingService? {
             switch self {
             case .kakao: return Self.find(urls) { $0.contains("KakaoTalk") || $0.contains("카카오톡") }
             case .message: return NSSharingService(named: .composeMessage)
@@ -30,7 +30,7 @@ final class Sharer: NSObject, ObservableObject, NSSharingServiceDelegate {
             }
         }
         /// 앱이 제공하는 공유 확장은 이름으로만 찾을 수 있다.
-        private static func find(_ urls: [URL], _ match: (String) -> Bool) -> NSSharingService? {
+        private static func find(_ urls: [Any], _ match: (String) -> Bool) -> NSSharingService? {
             NSSharingService.sharingServices(forItems: urls).first { match($0.title) }
         }
         var icon: NSImage? {
@@ -39,12 +39,13 @@ final class Sharer: NSObject, ObservableObject, NSSharingServiceDelegate {
         }
     }
 
-    func send(_ urls: [URL], to t: Target, from w: NSWindow?) {
+    func send(_ urls: [Any], to t: Target, from w: NSWindow?, subject: String? = nil) {
         guard let s = t.service(urls), s.canPerform(withItems: urls) else {
             note = t == .kakao ? tr("카카오톡 공유를 찾지 못했습니다. 시스템 설정의 공유 확장에서 카카오톡을 켜거나, 복사한 뒤 채팅창에 붙여넣어 주세요.", "KakaoTalk sharing wasn't found. Turn on KakaoTalk under sharing extensions in System Settings, or copy and paste into the chat.")
-                               : tr("\(t.title)로 이 파일을 보낼 수 없습니다.", "\(t.title) can't send this file.")
+                               : tr("\(t.title)로 보낼 수 없습니다.", "\(t.title) can't send this.")
             return
         }
+        if let subject { s.subject = subject }
         window = w; active = s; s.delegate = self
         s.perform(withItems: urls)
     }
@@ -109,8 +110,7 @@ struct ShareMenu: View {
             HStack(spacing: 6) {
                 ForEach(Sharer.Target.allCases) { t in
                     tile(t.title) { pick(t) } icon: {
-                        if let i = t.icon { Image(nsImage: i).resizable() }
-                        else { Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 26)).foregroundStyle(.blue) }
+                        TargetIcon(target: t)
                     }
                 }
             }
@@ -127,6 +127,14 @@ struct ShareMenu: View {
             VStack(spacing: 6) { icon().frame(width: 44, height: 44); Text(name).font(.caption) }
                 .frame(width: 72, height: 78).contentShape(Rectangle())
         }.buttonStyle(HoverTile())
+    }
+}
+
+struct TargetIcon: View {
+    let target: Sharer.Target
+    var body: some View {
+        if let i = target.icon { Image(nsImage: i).resizable() }
+        else { Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 26)).foregroundStyle(.blue) }
     }
 }
 

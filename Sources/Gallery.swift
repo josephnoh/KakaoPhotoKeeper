@@ -108,6 +108,7 @@ struct ContentView: View {
         .tint(Look.accent)
         .searchable(text: $query, prompt: tr("채팅방, 메모, 날짜 검색", "Search chats, notes, dates"))
         .toolbar {
+            InviteButton()
             Button { NSWorkspace.shared.open(library.root) } label: { Label(tr("폴더 열기", "Open Folder"), systemImage: "folder") }.help(tr("보관 폴더 열기", "Open the library folder"))
         }
         .sheet(isPresented: $showAuto) { AutoView(library: library, saver: saver, weekly: weekly) }

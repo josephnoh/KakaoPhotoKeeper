@@ -77,12 +77,13 @@ struct KeeperApp: App {
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
         MenuBarExtra {
-            MenuContent(weekly: weekly, saver: saver, library: library).id(language)
+            MenuPanel(weekly: weekly, saver: saver, library: library).id(language)
         } label: {
             if saver.running { Image(systemName: "arrow.down.circle.fill") }
             else if !weekly.note.isEmpty { Image(systemName: "exclamationmark.triangle") }
             else { Image(nsImage: MenuIcon.image).accessibilityLabel(tr("톡사진보관함", "KakaoPhotoKeeper")) }
         }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -159,7 +160,7 @@ struct AutoView: View {
                         Text(tag(r)).help(tag(r)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             .padding(.horizontal, 8).padding(.vertical, 2).background(.primary.opacity(0.07), in: Capsule())
                     }
-                    Text(r.lastChat, format: .dateTime.locale(Lang.locale).month().day()).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(r.lastChat.formatted(.dateTime.locale(Lang.locale).month().day())).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }.padding(.vertical, 3)
             }.scrollContentBackground(.hidden).background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
             .overlay { if saver.rooms.isEmpty { Text(tr("채팅방 다시 찾기를 누르면 최근 대화한 채팅방이 나옵니다.", "Click Find Chats Again to list your recent chats.")).foregroundStyle(.secondary) } }

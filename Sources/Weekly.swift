@@ -108,32 +108,6 @@ final class Weekly: ObservableObject {
     }
 }
 
-struct MenuContent: View {
-    @ObservedObject var weekly: Weekly
-    @ObservedObject var saver: AutoSaver
-    @ObservedObject var library: Library
-    @Environment(\.openWindow) private var openWindow
-
-    private func text(_ d: Date) -> String { d.formatted(.dateTime.locale(Lang.locale).month().day().weekday().hour().minute()) }
-
-    var body: some View {
-        if saver.running { Text(saver.status) }
-        else if !weekly.note.isEmpty { Text("⚠️ \(weekly.note)") }
-        Text(tr("보관 \(library.items.count)개", "\(pl(library.items.count, "saved item"))"))
-        Text(tr("마지막 저장: ", "Last save: ") + (weekly.last.map(text) ?? tr("없음", "Never")))
-        if weekly.on {
-            Text(weekly.next > Date() ? tr("다음 예정: \(text(weekly.next))", "Next: \(text(weekly.next))") : tr("다음 예정: 3분 이상 자리를 비우면 시작", "Next: starts when you're away for 3 minutes"))
-        }
-        Divider()
-        Toggle(tr("매주 자동 저장", "Save every week"), isOn: Binding(get: { weekly.on }, set: { weekly.set($0) }))
-        if saver.running && !saver.loading { Button(tr("중지", "Stop")) { saver.cancel() } }
-        else if !saver.running { Button(tr("지금 저장", "Save Now")) { weekly.runNow() } }
-        Divider()
-        Button(tr("보관함 열기", "Open Library")) { openWindow(id: "main"); NSApp.activate() }
-        Button(tr("종료", "Quit")) { NSApp.terminate(nil) }
-    }
-}
-
 /// 방 목록을 읽는 동안 창 전체를 덮어 다른 조작을 막는다.
 struct LoadingCover: View {
     private let starting = NSRunningApplication.runningApplications(withBundleIdentifier: AutoSaver.kakaoID).isEmpty
@@ -154,6 +128,7 @@ struct LoadingCover: View {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
+        Theme.apply()
         // 로그인할 때 자동으로 켜진 경우에는 창 없이 메뉴 막대에만 둔다.
         let e = NSAppleEventManager.shared().currentAppleEvent
         let login = e?.eventID == AEEventID(kAEOpenApplication)
