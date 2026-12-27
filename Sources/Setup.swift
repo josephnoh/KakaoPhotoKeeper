@@ -31,7 +31,7 @@ enum Folder {
     static func pick(start: URL, message: String) -> URL? {
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
-        p.directoryURL = start; p.message = message; p.prompt = "선택"
+        p.directoryURL = start; p.message = message; p.prompt = tr("선택", "Select")
         return p.runModal() == .OK ? p.url : nil
     }
 }
@@ -54,11 +54,13 @@ struct SetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
-                ForEach(Array(["저장 위치", "카카오톡 권한", "채팅방 불러오기"].enumerated()), id: \.offset) { n, t in
+                ForEach(Array([tr("저장 위치", "Location"), tr("카카오톡 권한", "KakaoTalk access"), tr("채팅방 불러오기", "Load chats")].enumerated()), id: \.offset) { n, t in
                     if n > 0 { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
                     Text("\(n + 1). \(t)").fontWeight(n == step.rawValue ? .bold : .regular)
                         .foregroundStyle(n == step.rawValue ? Color.accentColor : .secondary)
                 }
+                Spacer()
+                LanguageMenu()
             }.font(.caption)
             if step == .place { placeStep } else { permissionStep }
         }
@@ -72,51 +74,51 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var placeStep: some View {
-        Text("사진을 어디에 보관할까요?").font(.title3.bold())
+        Text(tr("사진을 어디에 보관할까요?", "Where should photos be kept?")).font(.title3.bold())
         HStack {
             Image(systemName: "folder.fill").font(.title2).foregroundStyle(.tint)
             Text(Paths.short(place)).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
             Spacer()
-            Button("다른 위치…") {
-                if let u = Folder.pick(start: place.deletingLastPathComponent(), message: "보관함을 둘 위치를 고르세요.") { target = Library.place(in: u); problem = "" }
+            Button(tr("다른 위치…", "Other…")) {
+                if let u = Folder.pick(start: place.deletingLastPathComponent(), message: tr("보관함을 둘 위치를 고르세요.", "Choose where to keep the library.")) { target = Library.place(in: u); problem = "" }
             }
         }.padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
-        Text(library.items.isEmpty ? "나중에 자동 저장 화면에서 바꿀 수 있습니다."
-             : place == library.root ? "이미 보관한 사진 \(library.items.count)개가 여기에 있습니다."
-             : "이미 보관한 사진 \(library.items.count)개도 새 위치로 옮깁니다.")
+        Text(library.items.isEmpty ? tr("나중에 자동 저장 화면에서 바꿀 수 있습니다.", "You can change this later in Save Recent Photos.")
+             : place == library.root ? tr("이미 보관한 사진 \(library.items.count)개가 여기에 있습니다.", "\(pl(library.items.count, "saved item")) already here.")
+             : tr("이미 보관한 사진 \(library.items.count)개도 새 위치로 옮깁니다.", "\(pl(library.items.count, "saved item")) will move to the new location."))
             .font(.callout).foregroundStyle(.secondary)
         PrivacyNote().padding(12).frame(maxWidth: .infinity, alignment: .leading)
             .background(.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
         if !problem.isEmpty { Text(problem).font(.callout).foregroundStyle(.red) }
         HStack {
             Spacer()
-            Button("다음") { confirm() }.keyboardShortcut(.defaultAction)
+            Button(tr("다음", "Next")) { confirm() }.keyboardShortcut(.defaultAction)
         }
     }
 
     @ViewBuilder private var permissionStep: some View {
-        Text("카카오톡 권한이 필요합니다").font(.title3.bold())
-        Text("서랍의 사진을 대신 골라 저장하려면 이 앱이 카카오톡을 조작할 수 있어야 합니다. 카카오톡을 “항상”으로 허용해 두면 다시 묻지 않습니다.")
+        Text(tr("카카오톡 권한이 필요합니다", "KakaoTalk access is needed")).font(.title3.bold())
+        Text(tr("서랍의 사진을 대신 골라 저장하려면 이 앱이 카카오톡을 조작할 수 있어야 합니다. 카카오톡을 “항상”으로 허용해 두면 다시 묻지 않습니다.", "To pick and save photos for you, this app needs to control KakaoTalk. Set KakaoTalk to “Always” and macOS won't ask again."))
             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 8) {
-            Text("1. 아래 버튼으로 권한 설정을 엽니다.")
-            Text("2. 목록에서 톡사진보관함을 고르고, 제어할 앱으로 카카오톡만 추가합니다.")
-            Text("3. 카카오톡 옆의 메뉴를 “항상”으로 바꿉니다.").bold()
+            Text(tr("1. 아래 버튼으로 권한 설정을 엽니다.", "1. Open the settings with the button below."))
+            Text(tr("2. 목록에서 톡사진보관함을 고르고, 제어할 앱으로 카카오톡만 추가합니다.", "2. Select 톡사진보관함 (this app) in the list and add only KakaoTalk as an app to control."))
+            Text(tr("3. 카카오톡 옆의 메뉴를 “항상”으로 바꿉니다.", "3. Change the menu next to KakaoTalk to “Always”.")).bold()
         }.fixedSize(horizontal: false, vertical: true)
-        Label("“내일까지 허용”을 누르면 바로 쓸 수 있지만 기한이 지나면 다시 묻습니다. 매주 자동 저장하려면 “항상”으로 바꿔 주세요.", systemImage: "clock.badge.exclamationmark")
+        Label(tr("“내일까지 허용”을 누르면 바로 쓸 수 있지만 기한이 지나면 다시 묻습니다. 매주 자동 저장하려면 “항상”으로 바꿔 주세요.", "“Allow Until Tomorrow” works right away but macOS asks again later. For the weekly auto save, choose “Always”."), systemImage: "clock.badge.exclamationmark")
             .font(.callout).fixedSize(horizontal: false, vertical: true)
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
             .background(.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
-        Text("“Mac 전체 및 모든 앱 제어”는 켜지 않아도 됩니다.").font(.callout).foregroundStyle(.secondary)
+        Text(tr("“Mac 전체 및 모든 앱 제어”는 켜지 않아도 됩니다.", "You don't need “Control Your Entire Mac and All Apps”.")).font(.callout).foregroundStyle(.secondary)
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            Text(state == .kakaoNotAllowed ? "권한은 켜졌지만 카카오톡이 빠져 있습니다. 카카오톡을 추가해 주세요."
-                                           : "허용되면 자동으로 채팅방을 불러옵니다.").font(.callout)
+            Text(state == .kakaoNotAllowed ? tr("권한은 켜졌지만 카카오톡이 빠져 있습니다. 카카오톡을 추가해 주세요.", "Access is on, but KakaoTalk is missing. Please add KakaoTalk.")
+                                           : tr("허용되면 자동으로 채팅방을 불러옵니다.", "Your chats load automatically once access is allowed.")).font(.callout)
         }
         HStack {
             Spacer()
-            Button("나중에") { dismiss() }
-            Button("설정 열기") { Permission.openSettings() }.keyboardShortcut(.defaultAction)
+            Button(tr("나중에", "Later")) { dismiss() }
+            Button(tr("설정 열기", "Open Settings")) { Permission.openSettings() }.keyboardShortcut(.defaultAction)
         }
     }
 

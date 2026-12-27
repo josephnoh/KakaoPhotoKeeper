@@ -55,7 +55,7 @@ final class Weekly: ObservableObject {
     func set(_ value: Bool) {
         note = ""
         do { if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
-        catch { if value { note = "로그인할 때 자동 실행을 등록하지 못했습니다. 재시동하면 앱을 직접 열어 주세요." } }
+        catch { if value { note = tr("로그인할 때 자동 실행을 등록하지 못했습니다. 재시동하면 앱을 직접 열어 주세요.", "Couldn't set the app to open at login. After a restart, open it yourself.") } }
         on = value; store.set(value, forKey: "weekly")
     }
 
@@ -72,8 +72,8 @@ final class Weekly: ObservableObject {
     /// 방 목록을 새로 읽고, 고른 방 가운데 새 대화가 있는 방을 저장한다.
     func runNow() {
         guard !saver.running else { return }
-        guard library.active else { return failed("보관함을 열어 저장 위치를 먼저 골라 주세요.") }
-        guard Permission.state == .ready else { return failed("카카오톡 권한이 필요합니다. 보관함을 열어 카카오톡을 “항상”으로 허용해 주세요.") }
+        guard library.active else { return failed(tr("보관함을 열어 저장 위치를 먼저 골라 주세요.", "Open the library and choose a location first.")) }
+        guard Permission.state == .ready else { return failed(tr("카카오톡 권한이 필요합니다. 보관함을 열어 카카오톡을 “항상”으로 허용해 주세요.", "KakaoTalk access is needed. Open the library and set KakaoTalk to “Always”.")) }
         note = ""
         saver.loadRooms { ok in
             guard ok else { return self.failed(self.saver.status) }
@@ -114,23 +114,23 @@ struct MenuContent: View {
     @ObservedObject var library: Library
     @Environment(\.openWindow) private var openWindow
 
-    private func text(_ d: Date) -> String { d.formatted(.dateTime.month().day().weekday().hour().minute()) }
+    private func text(_ d: Date) -> String { d.formatted(.dateTime.locale(Lang.locale).month().day().weekday().hour().minute()) }
 
     var body: some View {
         if saver.running { Text(saver.status) }
         else if !weekly.note.isEmpty { Text("⚠️ \(weekly.note)") }
-        Text("보관 \(library.items.count)개")
-        Text("마지막 저장: \(weekly.last.map(text) ?? "없음")")
+        Text(tr("보관 \(library.items.count)개", "\(pl(library.items.count, "saved item"))"))
+        Text(tr("마지막 저장: ", "Last save: ") + (weekly.last.map(text) ?? tr("없음", "Never")))
         if weekly.on {
-            Text(weekly.next > Date() ? "다음 예정: \(text(weekly.next))" : "다음 예정: 3분 이상 자리를 비우면 시작")
+            Text(weekly.next > Date() ? tr("다음 예정: \(text(weekly.next))", "Next: \(text(weekly.next))") : tr("다음 예정: 3분 이상 자리를 비우면 시작", "Next: starts when you're away for 3 minutes"))
         }
         Divider()
-        Toggle("매주 자동 저장", isOn: Binding(get: { weekly.on }, set: { weekly.set($0) }))
-        if saver.running && !saver.loading { Button("중지") { saver.cancel() } }
-        else if !saver.running { Button("지금 저장") { weekly.runNow() } }
+        Toggle(tr("매주 자동 저장", "Save every week"), isOn: Binding(get: { weekly.on }, set: { weekly.set($0) }))
+        if saver.running && !saver.loading { Button(tr("중지", "Stop")) { saver.cancel() } }
+        else if !saver.running { Button(tr("지금 저장", "Save Now")) { weekly.runNow() } }
         Divider()
-        Button("보관함 열기") { openWindow(id: "main"); NSApp.activate() }
-        Button("종료") { NSApp.terminate(nil) }
+        Button(tr("보관함 열기", "Open Library")) { openWindow(id: "main"); NSApp.activate() }
+        Button(tr("종료", "Quit")) { NSApp.terminate(nil) }
     }
 }
 
@@ -142,8 +142,8 @@ struct LoadingCover: View {
             Rectangle().fill(.regularMaterial)
             VStack(spacing: 18) {
                 Image(systemName: "photo.stack").font(.system(size: 64)).foregroundStyle(.tint).symbolEffect(.pulse)
-                Text("채팅방 목록을 불러오는 중").font(.title2.bold())
-                Text((starting ? "카카오톡이 꺼져 있어 먼저 실행합니다. 1분쯤 걸릴 수 있습니다." : "10~20초쯤 걸립니다.") + " 끝날 때까지 카카오톡과 이 창을 만지지 마세요.").foregroundStyle(.secondary)
+                Text(tr("채팅방 목록을 불러오는 중", "Loading your chats")).font(.title2.bold())
+                Text((starting ? tr("카카오톡이 꺼져 있어 먼저 실행합니다. 1분쯤 걸릴 수 있습니다.", "KakaoTalk is closed, so it opens first. This can take about a minute.") : tr("10~20초쯤 걸립니다.", "This takes about 10–20 seconds.")) + tr(" 끝날 때까지 카카오톡과 이 창을 만지지 마세요.", " Don't use KakaoTalk or this window until it finishes.")).foregroundStyle(.secondary)
                 ProgressView().progressViewStyle(.linear).frame(width: 260)
             }.padding(24)
         }

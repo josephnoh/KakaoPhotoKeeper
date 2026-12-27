@@ -22,9 +22,9 @@ extension Item {
               (Calendar.current.dateComponents([.day], from: a, to: b).day ?? 99) <= 7 else { return month }
         return from == to ? to : "\(to)~\(from)"
     }
-    var whenText: String { Span.text(when) + (month == nil ? " 저장" : "") }
+    var whenText: String { month == nil ? tr("\(Span.text(when)) 저장", "Saved \(Span.text(when))") : Span.text(when) }
     /// 보관함에 저장한 날짜와 시각
-    var addedText: String { "저장한 날짜 " + added.formatted(.dateTime.locale(Locale(identifier: "ko_KR")).year().month().day().hour().minute()) }
+    var addedText: String { tr("저장한 날짜 ", "Saved on ") + added.formatted(.dateTime.locale(Lang.locale).year().month().day().hour().minute()) }
     /// 파일 이름에서 종류(Photo/Video)를 뺀 "받은 시각-번호"
     var received: String { Self.received(originalName) }
     static func received(_ name: String) -> String {
@@ -49,6 +49,11 @@ enum Span {
     static func text(_ key: String) -> String {
         let p = key.split(separator: "~").map { $0.split(separator: "-").compactMap { Int($0) } }
         guard let e = p.first, e.count >= 2 else { return key }
+        if Lang.english {
+            let m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], name = (1...12).contains(e[1]) ? m[e[1] - 1] : "\(e[1])"
+            guard e.count == 3 else { return "\(name) \(e[0])" }
+            return p.count == 2 && p[1].count == 3 ? "\(name) \(p[1][2])–\(e[2]), \(e[0])" : "\(name) \(e[2]), \(e[0])"
+        }
         let head = "\(e[0])년 \(e[1])월"
         guard e.count == 3 else { return head }
         return p.count == 2 && p[1].count == 3 ? "\(head) \(p[1][2])~\(e[2])일" : "\(head) \(e[2])일"
@@ -115,7 +120,7 @@ final class Library: ObservableObject {
         } catch {
             // 목록을 읽지 못한 상태에서 덮어쓰면 기록이 사라지므로 가져오기를 멈춘다.
             loadFailed = true
-            self.error = "보관함 목록을 읽지 못해 가져오기를 멈췄습니다: \(error.localizedDescription)"
+            self.error = tr("보관함 목록을 읽지 못해 가져오기를 멈췄습니다: \(error.localizedDescription)", "Stopped importing because the library list couldn't be read: \(error.localizedDescription)")
         }
         publish()
     }
@@ -128,9 +133,9 @@ final class Library: ObservableObject {
         case occupied, inside, broken
         var errorDescription: String? {
             switch self {
-            case .occupied: return "그 위치에 이미 내용이 있는 \(Library.folderName) 폴더가 있습니다. 다른 위치를 골라 주세요."
-            case .inside: return "지금 보관함 안쪽은 고를 수 없습니다. 다른 위치를 골라 주세요."
-            case .broken: return "지금 보관함의 목록을 읽지 못해 옮길 수 없습니다."
+            case .occupied: return tr("그 위치에 이미 내용이 있는 \(Library.folderName) 폴더가 있습니다. 다른 위치를 골라 주세요.", "That location already has a \(Library.folderName) folder with files in it. Choose another location.")
+            case .inside: return tr("지금 보관함 안쪽은 고를 수 없습니다. 다른 위치를 골라 주세요.", "You can't choose a folder inside the current library. Choose another location.")
+            case .broken: return tr("지금 보관함의 목록을 읽지 못해 옮길 수 없습니다.", "The library can't be moved because its list couldn't be read.")
             }
         }
     }
@@ -190,7 +195,7 @@ final class Library: ObservableObject {
         do {
             files = try FileManager.default.contentsOfDirectory(at: source, includingPropertiesForKeys: keys)
         } catch {
-            self.error = "\(source.lastPathComponent) 폴더를 읽을 수 없습니다. 폴더가 있는지, 시스템 설정에서 접근이 허용됐는지 확인해 주세요."
+            self.error = tr("\(source.lastPathComponent) 폴더를 읽을 수 없습니다. 폴더가 있는지, 시스템 설정에서 접근이 허용됐는지 확인해 주세요.", "Can't read the \(source.lastPathComponent) folder. Check that it exists and that access is allowed in System Settings.")
             return 0
         }
         var count = 0
@@ -204,7 +209,7 @@ final class Library: ObservableObject {
                 if try add(f, created: v.creationDate ?? mod) { count += 1 }
                 seen.insert(key)
             } catch {
-                self.error = "\(f.lastPathComponent) 보관 실패: \(error.localizedDescription)"
+                self.error = tr("\(f.lastPathComponent) 보관 실패: \(error.localizedDescription)", "Couldn't save \(f.lastPathComponent): \(error.localizedDescription)")
             }
         }
         if count > 0 { publish() }
@@ -310,7 +315,7 @@ final class Library: ObservableObject {
                 }
                 index.items.removeAll { $0.id == item.id }
                 index.removed.append(item.id)
-            } catch { self.error = "휴지통으로 보내지 못했습니다: \(error.localizedDescription)" }
+            } catch { self.error = tr("휴지통으로 보내지 못했습니다: \(error.localizedDescription)", "Couldn't move to the Trash: \(error.localizedDescription)") }
         }
         persist()
     }
@@ -332,7 +337,7 @@ final class Library: ObservableObject {
                 if !index.items.contains(where: { $0.id == g.id }) { index.items.append(g.item) }
                 index.removed.removeAll { $0 == g.id }
                 count += 1
-            } catch { self.error = "되살리지 못한 사진이 있습니다: \(error.localizedDescription)" }
+            } catch { self.error = tr("되살리지 못한 사진이 있습니다: \(error.localizedDescription)", "Some photos couldn't be restored: \(error.localizedDescription)") }
         }
         persist()
         return count
@@ -350,7 +355,7 @@ final class Library: ObservableObject {
         var wiped: Set<String> = []
         for g in list where index.removed.contains(g.id) && ours(g) {
             do { try FileManager.default.removeItem(at: g.url); wiped.insert(g.id) }
-            catch { self.error = "완전히 지우지 못한 사진이 있습니다: \(error.localizedDescription)" }
+            catch { self.error = tr("완전히 지우지 못한 사진이 있습니다: \(error.localizedDescription)", "Some photos couldn't be deleted: \(error.localizedDescription)") }
         }
         index.gone?.removeAll { wiped.contains($0.id) }
         persist()
@@ -382,7 +387,7 @@ final class Library: ObservableObject {
 
     private func persist() {
         if let g = index.gone { let r = Set(index.removed); index.gone = g.filter { r.contains($0.id) } }
-        do { try save() } catch { self.error = "목록 저장 실패: \(error.localizedDescription)" }
+        do { try save() } catch { self.error = tr("목록 저장 실패: \(error.localizedDescription)", "Couldn't save the library list: \(error.localizedDescription)") }
         publish()
     }
     private func save() throws { try JSONEncoder().encode(index).write(to: indexURL, options: .atomic) }

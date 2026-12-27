@@ -9,7 +9,7 @@ enum Look {
 
 extension Item {
     var isVideo: Bool { ["mp4", "mov"].contains((file as NSString).pathExtension.lowercased()) }
-    var roomText: String { name.isEmpty ? "채팅방 모름" : name }
+    var roomText: String { name.isEmpty ? tr("채팅방 모름", "Unknown chat") : name }
     var monthKey: String { month ?? String(Library.day(date).prefix(7)) }
 }
 
@@ -72,7 +72,7 @@ struct ContentView: View {
         }
     }
     private func months(_ items: [Item]) -> [Group] {
-        [Group(id: "", title: "전체 날짜", items: items)]
+        [Group(id: "", title: tr("전체 날짜", "All dates"), items: items)]
             + Dictionary(grouping: items, by: \.monthKey).sorted { $0.key > $1.key }.map { Group(id: $0.key, title: Span.text($0.key), items: $0.value) }
     }
     private func days(_ items: [Item]) -> [(String, [Item])] {
@@ -89,7 +89,7 @@ struct ContentView: View {
                 if let e = library.error {
                     HStack {
                         Label(e, systemImage: "exclamationmark.triangle"); Spacer()
-                        Button("닫기") { library.error = nil }
+                        Button(tr("닫기", "Close")) { library.error = nil }
                     }.padding(10).background(.orange.opacity(0.2))
                 }
                 HStack(spacing: 0) {
@@ -106,18 +106,18 @@ struct ContentView: View {
         .disabled(saver.loading)
         .overlay { if saver.loading && !showAuto { LoadingCover() } }
         .tint(Look.accent)
-        .searchable(text: $query, prompt: "채팅방, 메모, 날짜 검색")
+        .searchable(text: $query, prompt: tr("채팅방, 메모, 날짜 검색", "Search chats, notes, dates"))
         .toolbar {
-            Button { NSWorkspace.shared.open(library.root) } label: { Label("폴더 열기", systemImage: "folder") }.help("보관 폴더 열기")
+            Button { NSWorkspace.shared.open(library.root) } label: { Label(tr("폴더 열기", "Open Folder"), systemImage: "folder") }.help(tr("보관 폴더 열기", "Open the library folder"))
         }
         .sheet(isPresented: $showAuto) { AutoView(library: library, saver: saver, weekly: weekly) }
         .sheet(isPresented: $showSetup, onDismiss: { if granted { granted = false; findRooms() } }) {
             SetupView(library: library, step: needsPlace ? .place : .permission, onPlaced: { needsPlace = false }) { granted = true; showSetup = false }
         }
         .sheet(item: Binding(get: { doomed.isEmpty ? nil : Doomed(items: doomed) }, set: { if $0 == nil { doomed = [] } })) { d in
-            EraseView(urls: d.items.map(library.url), title: d.items.count == 1 ? "이 사진을 보관함에서 지울까요?" : "\(d.items.count)개를 보관함에서 지울까요?",
-                      message: "다시 필요하면 왼쪽 아래 “지운 사진”에서 되살릴 수 있습니다.\nMac 휴지통을 비우면 되살릴 수 없습니다.",
-                      action: "휴지통으로 옮기기", cancel: { doomed = [] }) { erase(d.items, in: now?.items ?? []) }
+            EraseView(urls: d.items.map(library.url), title: d.items.count == 1 ? tr("이 사진을 보관함에서 지울까요?", "Delete this photo from the library?") : tr("\(d.items.count)개를 보관함에서 지울까요?", "Delete \(pl(d.items.count, "item")) from the library?"),
+                      message: tr("다시 필요하면 왼쪽 아래 “지운 사진”에서 되살릴 수 있습니다.\nMac 휴지통을 비우면 되살릴 수 없습니다.", "You can restore from “Deleted Photos” at the bottom left.\nAfter you empty the Mac's Trash, you can't."),
+                      action: tr("휴지통으로 옮기기", "Move to Trash"), cancel: { doomed = [] }) { erase(d.items, in: now?.items ?? []) }
         }
         .onAppear { if needsPlace || Permission.state != .ready { showSetup = true } }
         .onChange(of: byRoom) { picked = []; showGone = false }
@@ -137,9 +137,9 @@ struct ContentView: View {
 
     private func sidebar(_ groups: [Group], _ now: Group?) -> some View {
         VStack(spacing: 0) {
-            Picker("보기", selection: $byRoom) {
-                Text("채팅방별").tag(true)
-                Text("날짜별").tag(false)
+            Picker(tr("보기", "View"), selection: $byRoom) {
+                Text(tr("채팅방별", "By Chat")).tag(true)
+                Text(tr("날짜별", "By Date")).tag(false)
             }.pickerStyle(.segmented).labelsHidden().padding(12)
             ScrollView {
                 LazyVStack(spacing: 2) { ForEach(groups) { g in row(g, !showGone && g.id == now?.id) } }.padding(.horizontal, 8)
@@ -160,7 +160,7 @@ struct ContentView: View {
                 Tile(url: library.url(g.items[0]), size: 120).frame(width: 42, height: 42).clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(g.title).font(.body.weight(on ? .semibold : .regular)).lineLimit(1)
-                    Text(byRoom ? g.items[0].whenText : "채팅방 \(Set(g.items.map(\.name)).count)곳").font(.caption).foregroundStyle(on ? .white.opacity(0.8) : .secondary).lineLimit(1)
+                    Text(byRoom ? g.items[0].whenText : tr("채팅방 \(Set(g.items.map(\.name)).count)곳", "\(pl(Set(g.items.map(\.name)).count, "chat"))")).font(.caption).foregroundStyle(on ? .white.opacity(0.8) : .secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text("\(g.items.count)").font(.caption.bold()).monospacedDigit().foregroundStyle(on ? .white : .secondary)
@@ -175,14 +175,14 @@ struct ContentView: View {
         Button { showGone = true; picked = []; library.checkGone() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "trash").frame(width: 42)
-                Text("지운 사진").fontWeight(showGone ? .semibold : .regular)
+                Text(tr("지운 사진", "Deleted Photos")).fontWeight(showGone ? .semibold : .regular)
                 Spacer(minLength: 4)
                 Text("\(library.gone.count)").font(.caption.bold()).monospacedDigit().foregroundStyle(showGone ? .white : .secondary)
             }
             .padding(.horizontal, 7).padding(.vertical, 9).contentShape(Rectangle())
             .foregroundStyle(showGone ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .background { if showGone { RoundedRectangle(cornerRadius: 11).fill(Look.brand) } }
-        }.buttonStyle(.plain).padding(8).help("지운 사진 보기와 되살리기").accessibilityAddTraits(showGone ? .isSelected : [])
+        }.buttonStyle(.plain).padding(8).help(tr("지운 사진 보기와 되살리기", "See and restore deleted photos")).accessibilityAddTraits(showGone ? .isSelected : [])
     }
 
     private var footer: some View {
@@ -190,19 +190,20 @@ struct ContentView: View {
             Button(action: openAuto) {
                 HStack {
                     if saver.running { ProgressView().controlSize(.small) } else { Image(systemName: "square.and.arrow.down.on.square.fill") }
-                    Text(saver.running ? "저장하는 중" : "최근 사진 저장").fontWeight(.semibold)
+                    Text(saver.running ? tr("저장하는 중", "Saving") : tr("최근 사진 저장", "Save Recent Photos")).fontWeight(.semibold)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 9).foregroundStyle(.white)
                 .background(Look.brand, in: RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
-            }.buttonStyle(.plain).help("최근 30일 채팅방의 사진을 한 번에 저장")
+            }.buttonStyle(.plain).help(tr("최근 30일 채팅방의 사진을 한 번에 저장", "Save photos from chats active in the last 30 days"))
             Text(saver.running ? saver.status : status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             PrivacyLink()
+            AboutRow(busy: saver.running)
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
     }
     private var status: String {
-        let f = Date.FormatStyle.dateTime.month().day()
-        let last = "마지막 저장 \(weekly.last.map { $0.formatted(f) } ?? "없음")"
-        return weekly.on && weekly.next > Date() ? "\(last) · 다음 \(weekly.next.formatted(f))" : last
+        let f = Date.FormatStyle.dateTime.locale(Lang.locale).month().day()
+        let day = weekly.last.map { $0.formatted(f) } ?? tr("없음", "Never"), last = tr("마지막 저장 \(day)", "Last save: \(day)")
+        return weekly.on && weekly.next > Date() ? tr("\(last) · 다음 \(weekly.next.formatted(f))", "\(last) · Next: \(weekly.next.formatted(f))") : last
     }
     private func openAuto() { if !needsPlace && Permission.state == .ready { findRooms() } else { showSetup = true } }
     /// 채팅방을 먼저 찾고, 끝나면 방 고르는 창을 띄운다. 찾지 못했을 때도 창을 띄워 까닭을 보여준다.
@@ -219,7 +220,7 @@ struct ContentView: View {
                 Text(summary(g.items)).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
                 Spacer()
                 zoomer
-                Button(picked.isEmpty ? "모두 선택" : "선택 해제") { picked = picked.isEmpty ? Set(g.items.map(\.id)) : [] }
+                Button(picked.isEmpty ? tr("모두 선택", "Select All") : tr("선택 해제", "Deselect")) { picked = picked.isEmpty ? Set(g.items.map(\.id)) : [] }
             }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 10)
             ScrollViewReader { p in
                 ScrollView {
@@ -241,17 +242,17 @@ struct ContentView: View {
     }
     private func summary(_ items: [Item]) -> String {
         let v = items.filter(\.isVideo).count
-        return "사진 \(items.count - v)장" + (v > 0 ? " · 동영상 \(v)개" : "")
+        return tr("사진 \(items.count - v)장", "\(pl(items.count - v, "photo"))") + (v > 0 ? tr(" · 동영상 \(v)개", " · \(pl(v, "video"))") : "")
     }
 
     // MARK: 확대와 축소
 
     private var zoomer: some View {
         HStack(spacing: 6) {
-            zoomButton("minus", -1, "-", "축소: 한 번에 더 많이 보기 (⌘−)")
+            zoomButton("minus", -1, "-", tr("축소: 한 번에 더 많이 보기 (⌘−)", "Zoom out: see more at once (⌘−)"))
             Slider(value: Binding(get: { Double(zoom) }, set: { zoomStored = Zoom.clamp(Int($0.rounded())) }), in: 0...Double(Zoom.sizes.count - 1))
-                .controlSize(.small).frame(width: 90).accessibilityLabel("사진 크기")
-            zoomButton("plus", 1, "=", "확대: 더 크게 보기 (⌘+)")
+                .controlSize(.small).frame(width: 90).accessibilityLabel(tr("사진 크기", "Photo size"))
+            zoomButton("plus", 1, "=", tr("확대: 더 크게 보기 (⌘+)", "Zoom in: see larger (⌘+)"))
         }
         .background { Button("") { step(1) }.keyboardShortcut("+", modifiers: .command).opacity(0).accessibilityHidden(true) }
         .disabled(viewing != nil).fixedSize()
@@ -259,7 +260,7 @@ struct ContentView: View {
     private func zoomButton(_ s: String, _ by: Int, _ key: KeyEquivalent, _ help: String) -> some View {
         Button { step(by) } label: { Image(systemName: s).frame(width: 20, height: 20).contentShape(Rectangle()) }
             .buttonStyle(.plain).keyboardShortcut(key, modifiers: .command)
-            .disabled(Zoom.clamp(zoom + by) == zoom).help(help).accessibilityLabel(by > 0 ? "확대" : "축소")
+            .disabled(Zoom.clamp(zoom + by) == zoom).help(help).accessibilityLabel(by > 0 ? tr("확대", "Zoom in") : tr("축소", "Zoom out"))
     }
     private func step(_ by: Int) { zoomStored = Zoom.clamp(zoom + by) }
     /// 트랙패드에서 두 손가락을 벌리면 크게, 오므리면 작게. 한 번에 여러 단계도 넘어간다.
@@ -290,7 +291,7 @@ struct ContentView: View {
                              remove: { doomed = [i] })
                     }
                 } header: {
-                    HStack(spacing: 8) { Text(g.title).font(.headline); Text("\(g.items.count)개").foregroundStyle(.secondary); Spacer() }
+                    HStack(spacing: 8) { Text(g.title).font(.headline); Text(tr("\(g.items.count)개", "\(pl(g.items.count, "item"))")).foregroundStyle(.secondary); Spacer() }
                         .padding(.top, g.id == groups[0].id ? 0 : 12).padding(.bottom, small ? 5 : 0)
                 }
             }
@@ -304,9 +305,9 @@ struct ContentView: View {
 
     private func bar(_ list: [Item]) -> some View {
         HStack(spacing: 12) {
-            Text("\(list.count)개 선택").font(.headline).monospacedDigit()
+            Text(tr("\(list.count)개 선택", "\(list.count) selected")).font(.headline).monospacedDigit()
             Divider().frame(height: 20)
-            Button { doomed = list } label: { Image(systemName: "trash") }.help("보관함에서 지우기")
+            Button { doomed = list } label: { Image(systemName: "trash") }.help(tr("보관함에서 지우기", "Delete from library"))
             ShareButton(urls: list.map(library.url))
         }
         .controlSize(.large).padding(.horizontal, 18).padding(.vertical, 10)
@@ -316,8 +317,8 @@ struct ContentView: View {
     }
 
     private var empty: some View {
-        ContentUnavailableView(query.isEmpty ? "아직 보관한 사진이 없습니다" : "검색 결과가 없습니다", systemImage: "photo.on.rectangle",
-                               description: Text(query.isEmpty ? "왼쪽 아래 최근 사진 저장을 누르면 카카오톡 사진을 모아 옵니다." : "채팅방, 메모, 날짜(예: 2026-12)로 찾을 수 있습니다."))
+        ContentUnavailableView(query.isEmpty ? tr("아직 보관한 사진이 없습니다", "No saved photos yet") : tr("검색 결과가 없습니다", "No results"), systemImage: "photo.on.rectangle",
+                               description: Text(query.isEmpty ? tr("왼쪽 아래 최근 사진 저장을 누르면 카카오톡 사진을 모아 옵니다.", "Click Save Recent Photos at the bottom left to collect your KakaoTalk photos.") : tr("채팅방, 메모, 날짜(예: 2026-12)로 찾을 수 있습니다.", "Search by chat, note or date (for example, 2026-12).")))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -355,7 +356,7 @@ struct EraseView: View {
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
-                Button(action: cancel) { label("취소", Color.primary.opacity(0.1)) }.keyboardShortcut(.cancelAction)
+                Button(action: cancel) { label(tr("취소", "Cancel"), Color.primary.opacity(0.1)) }.keyboardShortcut(.cancelAction)
                 Button(action: erase) { label(action, Color(red: 0.78, green: 0.13, blue: 0.13)).foregroundStyle(.white) }
             }.buttonStyle(.plain)
         }
@@ -393,22 +394,22 @@ struct Cell: View {
                 if !small { Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1).padding(.leading, 2) }
             }.contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help("\(caption)\n\(item.addedText)").accessibilityLabel("\(item.roomText), \(item.whenText), \(item.isVideo ? "동영상" : "사진")")
+        .buttonStyle(.plain).help("\(caption)\n\(item.addedText)").accessibilityLabel("\(item.roomText), \(item.whenText), " + (item.isVideo ? tr("동영상", "Video") : tr("사진", "Photo")))
         .overlay(alignment: .topLeading) {
             if over || choosing {
                 Button(action: toggle) {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: small ? 15 : 22, weight: .medium))
                         .foregroundStyle(.white, on ? Look.accent : .black.opacity(0.35)).shadow(radius: 2).padding(small ? 3 : 8).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel(on ? "선택 해제" : "선택")
+                }.buttonStyle(.plain).accessibilityLabel(on ? tr("선택 해제", "Deselect") : tr("선택", "Select"))
             }
         }
         .onHover { over = $0 }.animation(.easeOut(duration: 0.12), value: over)
         .contextMenu {
-            Button("전달할 사진으로 선택", action: toggle)
-            Button("복사") { Sharer.shared.copy([library.url(item)]) }
-            Button("Finder에서 보기") { NSWorkspace.shared.activateFileViewerSelecting([library.url(item)]) }
+            Button(tr("전달할 사진으로 선택", "Select to share"), action: toggle)
+            Button(tr("복사", "Copy")) { Sharer.shared.copy([library.url(item)]) }
+            Button(tr("Finder에서 보기", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([library.url(item)]) }
             Divider()
-            Button("보관함에서 지우기…", role: .destructive, action: remove)
+            Button(tr("보관함에서 지우기…", "Delete from Library…"), role: .destructive, action: remove)
         }
     }
 }
@@ -441,23 +442,23 @@ struct Viewer: View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Button(action: close) { Image(systemName: "chevron.left").font(.title3.bold()).frame(width: 30, height: 30).contentShape(Rectangle()) }
-                    .keyboardShortcut(.cancelAction).help("닫기 (Esc)").accessibilityLabel("닫기")
+                    .keyboardShortcut(.cancelAction).help(tr("닫기 (Esc)", "Close (Esc)")).accessibilityLabel(tr("닫기", "Close"))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.roomText).font(.headline).lineLimit(1)
                     Text("\(item.whenText) · \(at + 1) / \(items.count) · \(item.addedText)" + (item.memo.isEmpty ? "" : " · \(item.memo)")).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                 }
                 Spacer()
-                icon("info.circle", "이름과 메모") { if info { keep() } else { fillIn() }; info.toggle() }
-                icon("doc.on.doc", "복사") { Sharer.shared.copy([library.url(item)]) }
-                icon("folder", "Finder에서 보기") { NSWorkspace.shared.activateFileViewerSelecting([library.url(item)]) }
-                icon("trash", "보관함에서 지우기") { remove(item) }
+                icon("info.circle", tr("이름과 메모", "Name and note")) { if info { keep() } else { fillIn() }; info.toggle() }
+                icon("doc.on.doc", tr("복사", "Copy")) { Sharer.shared.copy([library.url(item)]) }
+                icon("folder", tr("Finder에서 보기", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([library.url(item)]) }
+                icon("trash", tr("보관함에서 지우기", "Delete from library")) { remove(item) }
                 ShareButton(urls: [library.url(item)]).controlSize(.large)
             }.padding(.horizontal, 16).padding(.vertical, 10)
             if info {
                 HStack {
-                    TextField("채팅방 이름", text: $name).frame(width: 220)
-                    TextField("메모", text: $memo)
-                    Button("저장") { keep(); info = false }.keyboardShortcut(.defaultAction)
+                    TextField(tr("채팅방 이름", "Chat name"), text: $name).frame(width: 220)
+                    TextField(tr("메모", "Note"), text: $memo)
+                    Button(tr("저장", "Save")) { keep(); info = false }.keyboardShortcut(.defaultAction)
                 }.textFieldStyle(.roundedBorder).padding(.horizontal, 16).padding(.bottom, 10)
             }
             ZStack {
@@ -467,9 +468,9 @@ struct Viewer: View {
                 if item.isVideo {
                     Button { NSWorkspace.shared.open(library.url(item)) } label: {
                         Image(systemName: "play.fill").font(.system(size: 34)).padding(24).background(.black.opacity(0.6), in: Circle())
-                    }.buttonStyle(.plain).help("동영상 재생").accessibilityLabel("동영상 재생")
+                    }.buttonStyle(.plain).help(tr("동영상 재생", "Play video")).accessibilityLabel(tr("동영상 재생", "Play video"))
                 }
-                HStack { arrow("chevron.left", -1, .leftArrow, "이전 사진"); Spacer(); arrow("chevron.right", 1, .rightArrow, "다음 사진") }.padding(.horizontal, 12)
+                HStack { arrow("chevron.left", -1, .leftArrow, tr("이전 사진", "Previous photo")); Spacer(); arrow("chevron.right", 1, .rightArrow, tr("다음 사진", "Next photo")) }.padding(.horizontal, 12)
             }
             strip
         }

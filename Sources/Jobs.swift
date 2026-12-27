@@ -21,11 +21,11 @@ struct JobsView: View {
         VStack(alignment: .leading, spacing: 12) {
             hero
             HStack(spacing: 10) {
-                count("새 저장", total.new, .blue)
-                count("보관함에 있음", total.kept, .primary)
-                if total.erased > 0 { count("지운 사진", total.erased, .primary).help("전에 보관함에서 지워서 받지 않은 사진") }
-                count("만료", total.expired, .primary)
-                if total.failed + total.missed > 0 { count("받지 못함", total.failed + total.missed, .orange) }
+                count(tr("새 저장", "New"), total.new, .blue)
+                count(tr("보관함에 있음", "Already saved"), total.kept, .primary)
+                if total.erased > 0 { count(tr("지운 사진", "Deleted Photos"), total.erased, .primary).help(tr("전에 보관함에서 지워서 받지 않은 사진", "Skipped because you deleted them from the library before")) }
+                count(tr("만료", "Expired"), total.expired, .primary)
+                if total.failed + total.missed > 0 { count(tr("받지 못함", "Not received"), total.failed + total.missed, .orange) }
             }
             ScrollViewReader { proxy in
                 List(saver.jobs) { j in row(j).id(j.id) }
@@ -34,15 +34,15 @@ struct JobsView: View {
                     .onAppear { if let id = current { proxy.scrollTo(id, anchor: .center) } }
             }
             HStack {
-                Text(saver.running ? "끝날 때까지 카카오톡을 만지지 마세요." : saver.status)
+                Text(saver.running ? tr("끝날 때까지 카카오톡을 만지지 마세요.", "Don't use KakaoTalk until this finishes.") : saver.status)
                     .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
                 if saver.running {
-                    Button("숨기기") { dismiss() }.help("창을 숨겨도 저장은 계속됩니다")
-                    Button("중지") { saver.cancel() }
+                    Button(tr("숨기기", "Hide")) { dismiss() }.help(tr("창을 숨겨도 저장은 계속됩니다", "Saving continues while this is hidden"))
+                    Button(tr("중지", "Stop")) { saver.cancel() }
                 } else {
-                    Button("채팅방 목록으로") { saver.jobs = [] }
-                    Button("닫기") { saver.jobs = []; dismiss() }.keyboardShortcut(.defaultAction)
+                    Button(tr("채팅방 목록으로", "Back to Chats")) { saver.jobs = [] }
+                    Button(tr("닫기", "Close")) { saver.jobs = []; dismiss() }.keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -99,8 +99,8 @@ struct JobsView: View {
                 }
             }.frame(width: 240, height: 190)
             VStack(alignment: .leading, spacing: 8) {
-                Text(saver.running ? "지금 확인 중" : "확인 끝").font(.callout.bold()).foregroundStyle(.white.opacity(0.7))
-                Text(now?.room.name ?? (saver.running ? "준비 중" : troubled ? "일부 채팅방을 확인해 주세요" : "확인을 마쳤습니다"))
+                Text(saver.running ? tr("지금 확인 중", "Checking now") : tr("확인 끝", "Finished")).font(.callout.bold()).foregroundStyle(.white.opacity(0.7))
+                Text(now?.room.name ?? (saver.running ? tr("준비 중", "Preparing") : troubled ? tr("일부 채팅방을 확인해 주세요", "Some chats need attention") : tr("확인을 마쳤습니다", "All chats checked")))
                     .font(.system(size: 26, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                     .id(current ?? "none").transition(.push(from: .bottom))
                 if let j = now { Text(detail(j)).font(.callout).foregroundStyle(.white.opacity(0.8)).lineLimit(2).contentTransition(.numericText()) }
@@ -111,7 +111,7 @@ struct JobsView: View {
                         Circle().trim(from: 0, to: Double(finished) / Double(max(1, saver.jobs.count)))
                             .stroke(.white, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                     }.frame(width: 40, height: 40)
-                    Text("채팅방 \(finished) / \(saver.jobs.count)").font(.title3.bold()).monospacedDigit().contentTransition(.numericText())
+                    Text(tr("채팅방 \(finished) / \(saver.jobs.count)", "Chats \(finished) / \(saver.jobs.count)")).font(.title3.bold()).monospacedDigit().contentTransition(.numericText())
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -155,11 +155,11 @@ struct JobsView: View {
     private func detail(_ j: AutoSaver.Job) -> String {
         let p = j.progress, seen = p.saved + p.expired + p.failed > 0
         switch j.state {
-        case .waiting: return "대기 중"
-        case .running: return seen ? p.text : "사진을 찾는 중…"
-        case .done: return seen || p.missed > 0 ? p.text : "최근 사진 없음"
+        case .waiting: return tr("대기 중", "Waiting")
+        case .running: return seen ? p.text : tr("사진을 찾는 중…", "Looking for photos…")
+        case .done: return seen || p.missed > 0 ? p.text : tr("최근 사진 없음", "No recent photos")
         case .error: return j.message
-        case .skipped: return seen ? "중간에 멈춤 · \(p.text)" : "확인하지 않음"
+        case .skipped: return seen ? tr("중간에 멈춤 · \(p.text)", "Stopped partway · \(p.text)") : tr("확인하지 않음", "Not checked")
         }
     }
 }

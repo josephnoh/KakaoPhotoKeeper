@@ -26,8 +26,8 @@ final class AutoSaver: ObservableObject {
         /// saved 는 카카오톡에서 받은 수, new 는 그중 새로 보관한 수, erased 는 전에 지워서 건너뛴 수. 나머지는 보관함에 있는 것이다.
         var kept: Int { max(0, saved - new - erased) }
         var text: String {
-            "새 저장 \(new) · 보관함에 있음 \(kept)" + (erased > 0 ? " · 지운 사진 \(erased)" : "") + " · 만료 \(expired)"
-                + (failed > 0 ? " · 실패 \(failed)" : "") + (missed > 0 ? " · 놓침 \(missed)" : "")
+            tr("새 저장 \(new) · 보관함에 있음 \(kept)", "New \(new) · Already saved \(kept)") + (erased > 0 ? tr(" · 지운 사진 \(erased)", " · Deleted \(erased)") : "") + tr(" · 만료 \(expired)", " · Expired \(expired)")
+                + (failed > 0 ? tr(" · 실패 \(failed)", " · Failed \(failed)") : "") + (missed > 0 ? tr(" · 놓침 \(missed)", " · Missed \(missed)") : "")
         }
     }
 
@@ -47,7 +47,7 @@ final class AutoSaver: ObservableObject {
         for i in jobs.indices where jobs[i].state == .waiting || jobs[i].state == .running { jobs[i].state = .skipped }
     }
 
-    func cancel() { lock.withLock { stopFlag = true }; status = "이번 묶음까지 저장하고 멈춥니다…" }
+    func cancel() { lock.withLock { stopFlag = true }; status = tr("이번 묶음까지 저장하고 멈춥니다…", "Stopping after this batch…") }
 
     static func requestPermission() -> Bool {
         AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
@@ -56,7 +56,7 @@ final class AutoSaver: ObservableObject {
     private func begin(_ text: String) -> Bool {
         guard !running else { return false }
         guard Self.requestPermission() else {
-            status = "시스템 설정 → 개인정보 보호 및 보안 → 시스템 및 앱 보호 기능 오버라이드에서 톡사진보관함의 카카오톡을 “항상”으로 바꾼 뒤 다시 눌러 주세요."
+            status = tr("시스템 설정 → 개인정보 보호 및 보안 → 시스템 및 앱 보호 기능 오버라이드에서 톡사진보관함의 카카오톡을 “항상”으로 바꾼 뒤 다시 눌러 주세요.", "In System Settings → Privacy & Security → System & App Protection Override, set KakaoTalk to “Always” for 톡사진보관함 (this app), then try again.")
             return false
         }
         lock.withLock { stopFlag = false }
@@ -67,7 +67,7 @@ final class AutoSaver: ObservableObject {
     // MARK: 방 목록
 
     func loadRooms(then: @escaping (Bool) -> Void = { _ in }) {
-        guard begin("채팅방 목록을 읽는 중…") else { return then(false) }
+        guard begin(tr("채팅방 목록을 읽는 중…", "Reading the chat list…")) else { return then(false) }
         jobs = []
         loading = true
         DispatchQueue.global(qos: .userInitiated).async {
@@ -75,7 +75,7 @@ final class AutoSaver: ObservableObject {
                 let r = try Self.readRooms()
                 DispatchQueue.main.async {
                     self.rooms = r; self.roomsAt = Date(); self.results = [:]
-                    self.status = "최근 \(Self.days)일 안에 대화한 채팅방 \(r.count)개"; self.running = false; self.loading = false
+                    self.status = tr("최근 \(Self.days)일 안에 대화한 채팅방 \(r.count)개", "\(pl(r.count, "chat")) active in the last \(Self.days) days"); self.running = false; self.loading = false
                     then(true)
                 }
             } catch { self.finish(error) { then(false) } }
@@ -87,7 +87,7 @@ final class AutoSaver: ObservableObject {
         let friends = friendNames(ax)
         // 메뉴의 "채팅"으로 목록 탭을 띄운다. 채팅방을 여는 것은 아니다.
         guard let table = tab(ax, "채팅", kAXTableRole) else {
-            throw Stop.message("카카오톡 채팅 목록을 찾지 못했습니다. 카카오톡이 로그아웃됐거나 잠겨 있으면 직접 풀고 다시 시작해 주세요.")
+            throw Stop.message(tr("카카오톡 채팅 목록을 찾지 못했습니다. 카카오톡이 로그아웃됐거나 잠겨 있으면 직접 풀고 다시 시작해 주세요.", "Couldn't find KakaoTalk's chat list. If KakaoTalk is logged out or locked, unlock it and try again."))
         }
         let channels = channelNames(ax)
         let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Calendar.current.startOfDay(for: now))!
@@ -106,7 +106,7 @@ final class AutoSaver: ObservableObject {
                             isChannel: p.members.isEmpty && channels.contains(p.name),
                             isFriend: p.me || friends.contains(p.name)))
         }
-        guard !out.isEmpty else { throw Stop.message("최근 대화한 채팅방을 찾지 못했습니다. 채팅 목록이 \"전체\"로 되어 있는지 확인해 주세요.") }
+        guard !out.isEmpty else { throw Stop.message(tr("최근 대화한 채팅방을 찾지 못했습니다. 채팅 목록이 \"전체\"로 되어 있는지 확인해 주세요.", "No recent chats found. Make sure the chat list in KakaoTalk is set to “전체” (All).")) }
         return out
     }
 
@@ -150,14 +150,14 @@ final class AutoSaver: ObservableObject {
     /// ingest: 새 파일을 보관함에 넣고, 그중 처음 보관한 개수를 돌려준다(메인 스레드에서 불린다).
     func save(_ targets: [Room], maxPages: Int = 200, finished: Set<String>,
               ingest: @escaping ([String], Room, String) -> (new: Int, erased: Int), done: @escaping (Room, Bool) -> Void, ended: @escaping (Bool) -> Void) {
-        guard begin("준비 중…") else { return ended(false) }
+        guard begin(tr("준비 중…", "Preparing…")) else { return ended(false) }
         results = [:]
         jobs = targets.map { Job(room: $0) }
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let ax = try Self.kakao()
                 guard !targets.isEmpty else {
-                    DispatchQueue.main.async { self.status = "새로 저장할 채팅방이 없습니다"; self.running = false; ended(true) }
+                    DispatchQueue.main.async { self.status = tr("새로 저장할 채팅방이 없습니다", "No chats have anything new to save"); self.running = false; ended(true) }
                     return
                 }
                 let had = Self.findDrawer(ax) != nil
@@ -186,10 +186,10 @@ final class AutoSaver: ObservableObject {
                         DispatchQueue.main.async { self.results[room.id] = m }
                         self.job(i) { $0.state = .error; $0.message = m }
                         if case Stop.fatal = error { throw error }
-                        if row >= 3 { throw Stop.message("채팅방 세 곳에서 연달아 실패해 멈췄습니다. \(m)") }
+                        if row >= 3 { throw Stop.message(tr("채팅방 세 곳에서 연달아 실패해 멈췄습니다. \(m)", "Stopped after three chats failed in a row. \(m)")) }
                     }
                 }
-                let s = "\(self.cancelled ? "중지함" : "완료") · \(total.text)" + (errors > 0 ? " · 오류 난 채팅방 \(errors)" : "")
+                let s = (self.cancelled ? tr("중지함", "Stopped") : tr("완료", "Done")) + " · \(total.text)" + (errors > 0 ? tr(" · 오류 난 채팅방 \(errors)", " · Chats with errors \(errors)") : "")
                 let ok = !self.cancelled && errors < targets.count
                 DispatchQueue.main.async { self.status = s; self.running = false; self.closeJobs(); ended(ok) }
             } catch { self.finish(error) { ended(false) } }
@@ -279,7 +279,7 @@ final class AutoSaver: ObservableObject {
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(ax, 3)
         let end = Date().addingTimeInterval(readyTimeout)
-        while Date() < end {   // 목록이 뜨고 방이 채워지면 준비된 것이다
+        while Date() < end, korean(ax) != false {   // 목록이 뜨고 방이 채워지면 준비된 것이다
             if let t = tab(ax, "채팅", kAXTableRole), !t.list(kAXRowsAttribute).isEmpty { Thread.sleep(forTimeInterval: 2); break }
             Thread.sleep(forTimeInterval: 1)
         }
@@ -288,11 +288,26 @@ final class AutoSaver: ObservableObject {
 
     static func kakao() throws -> AXUIElement {
         guard let app = running() ?? launch() else {
-            throw Stop.fatal("카카오톡을 실행하지 못했습니다. 카카오톡이 설치돼 있는지 확인해 주세요.")
+            throw Stop.fatal(tr("카카오톡을 실행하지 못했습니다. 카카오톡이 설치돼 있는지 확인해 주세요.", "Couldn't open KakaoTalk. Make sure it's installed."))
         }
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(ax, 3)
+        if korean(ax) == false {
+            throw Stop.fatal(tr("카카오톡이 한국어로 표시될 때만 저장할 수 있습니다. 시스템 설정 → 일반 → 언어 및 지역의 응용 프로그램에서 카카오톡을 한국어로 바꾸고 카카오톡을 다시 열어 주세요.", "Saving works only when KakaoTalk is shown in Korean. In System Settings → General → Language & Region → Applications, set KakaoTalk to Korean, then reopen KakaoTalk."))
+        }
         return ax
+    }
+
+    /// 이 앱은 카카오톡 화면의 한국어 글자를 보고 누른다. 다른 언어에서는 인원수와 안 읽은 수를 구분할 수 없어 멈춘다.
+    /// 메뉴 막대를 아직 읽지 못하면 nil.
+    private static func korean(_ ax: AXUIElement) -> Bool? {
+        guard let bar = ax.value(kAXMenuBarAttribute) else { return nil }
+        let names = (bar as! AXUIElement).list(kAXChildrenAttribute).map(\.label)
+        return koreanMenu(names)
+    }
+    static func koreanMenu(_ names: [String]) -> Bool? {
+        if names.contains("창") { return true }
+        return names.contains("Window") || names.contains("ウインドウ") || names.contains("ウィンドウ") ? false : nil
     }
 
     static func findDrawer(_ ax: AXUIElement) -> AXUIElement? {
@@ -314,7 +329,7 @@ final class AutoSaver: ObservableObject {
             if let mine { close(mine) }
             if let d { return d }
         }
-        throw Stop.message("채팅방 서랍을 열지 못했습니다. 카카오톡에서 나와의 채팅을 열어 둔 뒤 다시 시작해 주세요.")
+        throw Stop.message(tr("채팅방 서랍을 열지 못했습니다. 카카오톡에서 나와의 채팅을 열어 둔 뒤 다시 시작해 주세요.", "Couldn't open the chat archive. Open your chat with yourself (나와의 채팅) in KakaoTalk, then try again."))
     }
 
     private static func drawerButton(_ w: AXUIElement) -> AXUIElement? {
@@ -356,7 +371,7 @@ final class AutoSaver: ObservableObject {
     /// 방을 고른다. 사진이 하나도 없는 방이면 false.
     static func select(_ room: Room, in w: AXUIElement) throws -> Bool {
         guard let t = w.descendants(depth: 3).first(where: { $0.role == kAXTableRole }) else {
-            throw Stop.message("서랍에서 채팅방 목록을 찾지 못했습니다.")
+            throw Stop.message(tr("서랍에서 채팅방 목록을 찾지 못했습니다.", "Couldn't find the chat list in the archive."))
         }
         if let b = bar(w)?.clear { AXUIElementPerformAction(b, kAXPressAction as CFString) }
         var n = 0
@@ -378,7 +393,7 @@ final class AutoSaver: ObservableObject {
             guard ok == true else {
                 // 사진이 하나도 없으면 개수가 뜨지 않을 수 있다.
                 if view(w) == nil { return false }
-                throw Stop.message("서랍에서 이 채팅방의 사진을 불러오지 못했습니다.")
+                throw Stop.message(tr("서랍에서 이 채팅방의 사진을 불러오지 못했습니다.", "Couldn't load this chat's photos in the archive."))
             }
             Thread.sleep(forTimeInterval: 0.8)
             // 사진이 없는 방은 "0개"와 안내문만 나온다. 불러오는 중에 잠깐 0개일 수 있어 한 번 더 본다.
@@ -393,10 +408,10 @@ final class AutoSaver: ObservableObject {
                 let k = v.list.list(kAXChildrenAttribute).first?.list(kAXChildrenAttribute) ?? []
                 return k.contains { $0.role == kAXStaticTextRole && !$0.label.isEmpty } && k.contains { $0.role == kAXGroupRole && ($0.value("AXIndex") as? Int) == 1 } ? true : nil
             }
-            guard top == true else { throw Stop.message("이 채팅방의 사진을 맨 위부터 읽지 못해 건너뛰었습니다.") }
+            guard top == true else { throw Stop.message(tr("이 채팅방의 사진을 맨 위부터 읽지 못해 건너뛰었습니다.", "Skipped: couldn't read this chat's photos from the top.")) }
             return true
         }
-        throw Stop.message("서랍에서 이 채팅방을 찾지 못했습니다.")
+        throw Stop.message(tr("서랍에서 이 채팅방을 찾지 못했습니다.", "Couldn't find this chat in the archive."))
     }
 
     private static func isEmpty(_ w: AXUIElement) -> Bool {
@@ -447,7 +462,7 @@ final class AutoSaver: ObservableObject {
         // 화면에 표시된 개수가 고른 개수와 다르면 엉뚱한 사진을 받지 않도록 멈춘다.
         guard wait(2, { bar(w)?.count == cells.count ? true : nil }) == true, let b = bar(w) else {
             let n = bar(w)?.count ?? 0; clear()
-            throw Stop.message("사진 \(cells.count)장을 고르려 했지만 \(n)장만 선택돼 건너뛰었습니다.")
+            throw Stop.message(tr("사진 \(cells.count)장을 고르려 했지만 \(n)장만 선택돼 건너뛰었습니다.", "Skipped: tried to select \(pl(cells.count, "photo")) but only \(n) got selected."))
         }
         for x in saveWindows(ax) { close(x.0) }   // 앞서 끝난 저장 창이 남아 있으면 결과를 헷갈린다
         let before = Paths.sources.map { ($0, Set(kakaoFiles($0))) }
@@ -463,8 +478,8 @@ final class AutoSaver: ObservableObject {
                 if n != last { last = n; since = Date() } else if Date().timeIntervalSince(since) > 8 { return x }
             }
             return w.list(kAXChildrenAttribute).contains { $0.role == kAXSheetRole } ? (w, (0, 0, false, false)) : nil
-        }) else { clear(); throw Stop.message("저장이 끝나지 않아 멈췄습니다.") }
-        guard !CFEqual(done.0, w) else { throw Stop.message("카카오톡이 저장 위치를 묻고 있습니다. 직접 저장하거나 취소해 주세요.") }
+        }) else { clear(); throw Stop.message(tr("저장이 끝나지 않아 멈췄습니다.", "Stopped because the save didn't finish.")) }
+        guard !CFEqual(done.0, w) else { throw Stop.message(tr("카카오톡이 저장 위치를 묻고 있습니다. 직접 저장하거나 취소해 주세요.", "KakaoTalk is asking where to save. Save or cancel it yourself.")) }
         close(done.0)
         _ = wait(2) { ax.list(kAXWindowsAttribute).contains { CFEqual($0, done.0) } ? nil : true }
         clear()
@@ -476,7 +491,7 @@ final class AutoSaver: ObservableObject {
             if !files.isEmpty { if dir != Paths.source { Paths.use(dir) }; break }
         }
         if files.isEmpty, done.1.ok > 0 {
-            throw Stop.fatal("카카오톡이 사진을 저장한 폴더를 찾지 못해 멈췄습니다. 아래 고급 설정에서 카카오톡의 다운로드 폴더를 지정해 주세요.")
+            throw Stop.fatal(tr("카카오톡이 사진을 저장한 폴더를 찾지 못해 멈췄습니다. 아래 고급 설정에서 카카오톡의 다운로드 폴더를 지정해 주세요.", "Stopped: couldn't find the folder where KakaoTalk saved the photos. Set KakaoTalk's download folder under Advanced."))
         }
         let lost = max(0, done.1.ok - files.count)   // 저장했다는데 다운로드 폴더에 없는 것
         return (files, done.1.expired ? done.1.failed : 0, lost + (done.1.expired ? 0 : done.1.failed))
